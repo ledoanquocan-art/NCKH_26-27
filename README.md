@@ -73,8 +73,8 @@ Lai ghép giữa giải pháp Kiến trúc mạng (2), Nhóm 4, Tăng cường d
 3.  **Mô-đun Chú ý chất lượng (Quality-Guided Fusion):**
     Thiết kế cơ chế Attention tự động đo lường độ mờ/nhiễu khối của video. Khung hình nào bị nhiễu khối nặng sẽ tự động bị hạ trọng số, dồn quyết định vào chuỗi chuyển động thời gian.
 
-### Chạy code:
+### Chạy code: (code này t đang test nên lấy tạm dataset từ code PyTorch)
 **bash**
-pip install -r requirements.txt
-streamlit run app_demo.py
+* pip install -r requirements.txt
+* streamlit run app_demo.py
 ###
