@@ -1,0 +1,10 @@
+torch 
+torchvision 
+transformers>=5.4.0 
+timm 
+av 
+opencv-python 
+scikit-learn 
+tqdm 
+pillow 
+numpy
