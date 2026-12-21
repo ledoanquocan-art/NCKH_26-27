@@ -1,0 +1,31 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# IDE & Editor settings
+.idea/
+.vscode/
+
+# Checkpoints, model weights & datasets (too large for Git)
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+data/
+datasets/
+
+# Logs & temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
