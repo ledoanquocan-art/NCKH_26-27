@@ -1,0 +1,15 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-12-28T09:52:41.183746+00:00",
+    "os": "Windows-10-10.0.26300-SP0",
+    "python_version": "3.11.9",
+    "torch_version": "2.6.0+cu124",
+    "cuda_available": true,
+    "cuda_version": "12.4",
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "git_branch": "NMC/restructuring-project",
+    "git_commit": "6451a2c"
+  },
+  "experiment_mode": "E0",
+  "seed": 42
+}
