@@ -1,0 +1,49 @@
+{
+  "experiment_mode": "E0",
+  "seed": 42,
+  "deterministic": true,
+  "model": {
+    "model_id": "buildborderless/CommunityForensics-DeepfakeDet-ViT",
+    "spatial_chunk_size": 4,
+    "unfreeze_last_block": false,
+    "trainable_spatial_head": false,
+    "use_temporal_adapter": false,
+    "use_temporal_attention": false,
+    "use_logit_fusion": false,
+    "learnable_fusion_alpha": false,
+    "fusion_alpha_init": 0.5,
+    "adapter_hidden_dim": 192,
+    "adapter_dropout": 0.3
+  },
+  "data": {
+    "num_frames": 8,
+    "sampling_mode": "contiguous",
+    "auto_crop_face": true,
+    "face_margin": 0.35,
+    "manifest_path": null,
+    "train_dir": null,
+    "val_dir": null,
+    "test_dir": null
+  },
+  "osn": {
+    "apply_osn_sim": false,
+    "p_apply": 0.0,
+    "crf_range": [23, 38],
+    "scale_factors": [0.5, 0.75, 1.0],
+    "fps_choices": [24, 15],
+    "p_multihop": 0.0,
+    "multihop_crf_range": [28, 38]
+  },
+  "train": {
+    "epochs": 0,
+    "batch_size": 2,
+    "accum_steps": 4,
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "num_workers": 2,
+    "use_amp": true,
+    "use_alignment": false,
+    "lambda_align": 0.0,
+    "save_dir": "./runs/e0_baseline"
+  }
+}
