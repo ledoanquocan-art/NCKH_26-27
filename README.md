@@ -64,14 +64,19 @@ Các mô hình nhận diện Deepfake thường đạt kết quả tốt trên v
 
 > Mã nguồn hiện đang ở **giai đoạn prototype** và đang được chuẩn hóa theo tài liệu thiết kế. Chi tiết từng hạng mục xem tại [GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md](./Docs/GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md).
 
-| File | Vai trò hiện có | Hạn chế đang cần xử lý |
+| File | Vai trò hiện có | Ghi chú trạng thái |
 | :--- | :--- | :--- |
-| [model.py](./osn-robust-deepfake-vit/model.py) | `OSNRobustDeepfakeViT`, backbone ViT đóng băng, `Conv1D + BiGRU`, attention & `fusion_alpha` | Chưa có flag tách riêng `E0–E4`; `spatial_video_logit` đang dùng `attn_scores` từ adapter |
-| [dataset_osn.py](./osn-robust-deepfake-vit/dataset_osn.py) | `OSNDegradationSimulator` (H.264/CRF, scale, multi-hop) và `DeepfakeVideoDataset` | Mới lấy mẫu đều `np.linspace` rồi nén 24 FPS; chưa giảm FPS thực, chưa có cửa sổ liên tiếp, chưa có split/manifest và face crop đồng bộ |
-| [train.py](./osn-robust-deepfake-vit/train.py) | `QualityInvariantLoss` và hàm `train_pipeline()` (AdamW, AMP, CosineAnnealingLR) | Chưa có CLI/config/`__main__`, chưa cố định seed, còn gộp cứng alignment (E3) |
-| [evaluate_metrics.py](./osn-robust-deepfake-vit/evaluate_metrics.py) | Tính AUC, EER, Accuracy, F1 và khung `run_crf_degradation_benchmark()` | Thiếu Balanced Accuracy, Precision, Recall, `ΔAUC`, benchmark scale/FPS/tổ hợp và xử lý `CRF=0` đúng chuẩn tham chiếu |
-| [app_demo.py](./osn-robust-deepfake-vit/app_demo.py) | Giao diện Streamlit thử nghiệm tải video, giả lập suy giảm và trực quan hóa | Cần đồng bộ tiền xử lý face crop với dataset và tách rõ nhãn preset mô phỏng |
-| [requirements.txt](./osn-robust-deepfake-vit/requirements.txt) | Danh sách thư viện Python cho prototype và demo | — |
+| [repro_utils.py](./osn-robust-deepfake-vit/repro_utils.py) | Quản lý config JSON/YAML, kiểm tra ràng buộc `E0–E4`, cố định seed & lưu metadata | Đã hoàn thiện |
+| [configs/](./osn-robust-deepfake-vit/configs/) | Các tệp cấu hình mẫu `e0_baseline.json` → `e4_attention_fusion.json` | Đã hoàn thiện |
+| [model.py](./osn-robust-deepfake-vit/model.py) | `OSNRobustDeepfakeViT` & `LightweightTemporalAdapter` với cờ tách `E0–E4`, lưu/nạp checkpoint đầy đủ | Đã hoàn thiện (chờ chạy trên dataset thật) |
+| [preprocessing.py](./osn-robust-deepfake-vit/preprocessing.py) | Module dùng chung: face crop vuông không méo tỷ lệ, lấy mẫu `uniform`/`contiguous`, chuẩn CLIP-ViT 1 lần resize | Đã hoàn thiện (OpenCV 5.1 fallback center crop nếu thiếu Haar XML) |
+| [dataset_osn.py](./osn-robust-deepfake-vit/dataset_osn.py) | `OSNDegradationSimulator` cấp luồng/file (H.264/CRF, scale, **giảm FPS thực**, multi-hop, `CRF=0` giữ gốc) & `DeepfakeVideoDataset` | Đã hoàn thiện |
+| [prepare_manifest.py](./osn-robust-deepfake-vit/prepare_manifest.py) | Chia `train/val/test` theo `source_video_id`/`identity_id` chống rò rỉ, kiểm tra video & xuất `manifest.csv/.json` | Đã hoàn thiện |
+| [train.py](./osn-robust-deepfake-vit/train.py) | CLI huấn luyện `E1–E4`, cố định seed, bật/tắt Cosine Alignment (`E3–E4`), validation đa điều kiện | Đã hoàn thiện (chờ nạp dataset thật) |
+| [evaluate_metrics.py](./osn-robust-deepfake-vit/evaluate_metrics.py) | Chỉ số video-level (`AUC`, `ΔAUC`, `Balanced Acc`, `F1`, `Precision`, `Recall`, `EER`), đo `ms/vid` & VRAM, benchmark ma trận | Đã hoàn thiện |
+| [app_demo.py](./osn-robust-deepfake-vit/app_demo.py) | Giao diện Streamlit đồng bộ tiền xử lý/simulator, chọn FPS & sampling mode, fallback an toàn về `E0` khi chưa có checkpoint | Đã hoàn thiện |
+| [tests/test_pipeline.py](./osn-robust-deepfake-vit/tests/test_pipeline.py) | Bộ test tự động end-to-end dùng video tổng hợp (chạy được trên CPU, GPU, Windows, Colab/Kaggle) | Đã hoàn thiện |
+| [requirements.txt](./osn-robust-deepfake-vit/requirements.txt) | Danh sách thư viện Python cho prototype, test và demo | Đã đồng bộ |
 
 ---
 
@@ -83,8 +88,14 @@ NCKH_26-27/
 │   ├── AI_PROJECT_CONTEXT_DEEPFAKE_OSN.md      # Ngữ cảnh kỹ thuật & quy tắc triển khai
 │   └── GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md   # Theo dõi tiến độ & sai lệch code/đề cương
 ├── osn-robust-deepfake-vit/
+│   ├── configs/                                # e0_baseline.json .. e4_attention_fusion.json
+│   ├── tests/
+│   │   └── test_pipeline.py                    # Bộ test tự động (CPU/GPU/Colab/Kaggle)
+│   ├── repro_utils.py
 │   ├── model.py
+│   ├── preprocessing.py
 │   ├── dataset_osn.py
+│   ├── prepare_manifest.py
 │   ├── train.py
 │   ├── evaluate_metrics.py
 │   ├── app_demo.py
@@ -97,12 +108,30 @@ NCKH_26-27/
 pip install -r osn-robust-deepfake-vit/requirements.txt
 ```
 
-### Kiểm thử nhanh kiến trúc & mở giao diện demo
+### Kiểm thử tự động (chạy được trên mọi máy, không cần dataset thật)
 ```bash
-# Kiểm thử forward pass giả lập (2 video x 8 frame)
-python osn-robust-deepfake-vit/model.py
+python -m unittest osn-robust-deepfake-vit/tests/test_pipeline.py -v
+```
 
-# Khởi chạy giao diện demo Streamlit
+### Quy trình chạy khi có dataset (`FaceForensics++` / `Celeb-DF`...)
+```bash
+# 1. Chia train/val/test theo source_video_id và xuất manifest
+python osn-robust-deepfake-vit/prepare_manifest.py --root-dir /path/to/raw_dataset --output-dir ./data/manifest --dataset-type faceforensics --config osn-robust-deepfake-vit/configs/e0_baseline.json --generate-variants
+
+# 2. Đánh giá Baseline E0
+python osn-robust-deepfake-vit/evaluate_metrics.py --config osn-robust-deepfake-vit/configs/e0_baseline.json --set data.manifest_path='"./data/manifest/manifest.csv"'
+
+# 3. Huấn luyện E1 -> E4 (tùy chỉnh theo phần cứng máy)
+# - Máy RTX 3050 (4GB VRAM): dùng mặc định spatial_chunk_size=4, batch_size=2, accum_steps=4
+python osn-robust-deepfake-vit/train.py --config osn-robust-deepfake-vit/configs/e2_temporal.json --set data.manifest_path='"./data/manifest/manifest.csv"'
+
+# - Máy không có GPU rời (chạy test nhỏ trên CPU):
+python osn-robust-deepfake-vit/train.py --config osn-robust-deepfake-vit/configs/e2_temporal.json --device cpu --set data.manifest_path='"./data/manifest/manifest.csv"' train.num_workers=0
+
+# - Google Colab / Kaggle (T4 / P100 15-16GB VRAM):
+python osn-robust-deepfake-vit/train.py --config osn-robust-deepfake-vit/configs/e2_temporal.json --set data.manifest_path='"./data/manifest/manifest.csv"' model.spatial_chunk_size=8 train.batch_size=4 train.accum_steps=2
+
+# 4. Khởi chạy giao diện demo Streamlit
 streamlit run osn-robust-deepfake-vit/app_demo.py
 ```
 
