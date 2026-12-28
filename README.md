@@ -1,80 +1,112 @@
-# TỔNG QUAN ĐỀ TÀI: NHẬN DIỆN DEEPFAKE BỀN VỮNG TRƯỚC HỆ THỐNG NÉN MẠNG XÃ HỘI (OSN)
+# Nghiên cứu nâng cao độ bền vững của mô hình nhận diện Deepfake video trước các biến đổi chất lượng trong quá trình chia sẻ trực tuyến
 
-## 1. Vấn đề cốt lõi: Vì sao các mô hình bị giảm độ chính xác?
-Các mô hình hiện nay đạt AUC 98% trong môi trường lab nhưng rơi xuống 60% khi tải lên TikTok/Zalo. Nguyên nhân là do thuật toán nén H.264 của các mạng xã hội đã **xóa sạch vết giả mạo điểm ảnh (pixel-level artifacts)**.
-
-**=> Bài toán đặt ra:** Làm sao để mô hình vẫn nhận ra được dấu vết giả mạo sau khi video đã trải qua thuật toán nén phức tạp của mạng xã hội?
+> **Tên tiếng Anh:** Enhancing the Robustness of Deepfake Video Detection Models Against Quality Degradations During Online Sharing  
+> **Tài liệu chi tiết:** [AI_PROJECT_CONTEXT_DEEPFAKE_OSN.md](./Docs/AI_PROJECT_CONTEXT_DEEPFAKE_OSN.md) · [GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md](./Docs/GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md)
 
 ---
 
-## 2. Các phương pháp chống nhiễu khi nén video hiện nay
+## 1. Bài toán, Câu hỏi nghiên cứu và Phạm vi
 
-### 2.1. Tăng cường Dữ liệu Đặc thù (Domain-Specific Data Augmentation)
-*   **Giả lập chuỗi truyền tải OSN (OSN Degradation Pipeline):** Thay vì chỉ dùng các biến đổi ảnh cơ bản (cắt, xoay), tạo chuỗi tăng cường dữ liệu giả lập chính xác quy trình nén của Facebook/TikTok.
-*   **Phương pháp SBI:** Nén JPEG nặng chỉ vào vùng ghép mặt hoặc vùng nền trước khi hòa trộn, buộc mô hình học sự khác biệt về "nhiễu nén cục bộ" (compression noise inconsistency).
-*   **Mixup/CutMix đa độ phân giải:** Trộn đặc trưng của video chất lượng cao với video chất lượng cực thấp (240p) trong cùng một batch huấn luyện, giúp định tuyến quyết định của mô hình trơn tru hơn.
+Các mô hình nhận diện Deepfake thường đạt kết quả tốt trên video chất lượng cao nhưng có thể suy giảm hiệu quả khi video bị nén lại bằng codec như H.264, giảm độ phân giải, giảm tốc độ khung hình (FPS), nén nhiều lần hoặc chịu nhiều biến đổi đồng thời khi chia sẻ trực tuyến.
 
-### 2.2. Giải pháp Cải tiến Kiến trúc Mạng (Architectural Innovations)
-*   **Dịch chuyển sang Đặc trưng Không gian - Thời gian (Spatio-Temporal Adapters):** Trích xuất chuỗi 8-16 khung hình liên tiếp qua mô-đun Temporal Convolution (1D) hoặc Temporal Transformer. *Lý do:* Nén H.264 phá hủy nhiễu không gian, nhưng không giấu được nhịp chớp mắt lỗi, sự rung giật (jitter) hay bất đồng bộ hình-âm.
-*   **Phân tích Nhiễu phần dư thích nghi (Adaptive Noise Residual):** Dùng bộ lọc SRM hoặc Wavelet (DWT) lấy bản đồ nhiễu. Dùng Attention để bỏ qua nhiễu có tính chu kỳ (do nén H.264 $16 \times 16$) và tập trung vào dị thường cục bộ.
-*   **Tích hợp Đa phương thức Hình - Âm (Audio-Visual Fusion):** So sánh đặc trưng Lip-sync qua các mạng như Wav2Vec2 và Video-ViT để phát hiện giả mạo ngay cả ở chất lượng 360p.
+### Câu hỏi nghiên cứu
+* **RQ1:** Nén video, thay đổi độ phân giải và giảm FPS ảnh hưởng thế nào đến hiệu quả nhận diện Deepfake?
+* **RQ2:** Khi nhiều biến đổi xảy ra đồng thời, mức suy giảm có khác hoặc nghiêm trọng hơn từng biến đổi riêng lẻ không?
+* **RQ3:** Kết hợp tăng cường dữ liệu suy giảm chất lượng, học đặc trưng thời gian và căn chỉnh đặc trưng có giúp mô hình duy trì hiệu quả tốt hơn trong điều kiện chưa thấy khi huấn luyện không?
 
-### 2.3. Giải pháp Học Chưng cất Tri thức Đối chiếu (Contrastive Knowledge Distillation)
-*   **Kiến trúc Teacher - Student:** Teacher học trên video gốc (c0), Student học trên video nén nặng (c40).
-*   **Căn chỉnh Đặc trưng (Feature Alignment):** Dùng Cosine Similarity hoặc MSE ép Student xuất ra vector giống hệt Teacher, giúp Student phớt lờ "sương mù" nhiễu nén.
-*   **Contrastive Loss:** Kéo cụm video "Thật" lại gần nhau và đẩy cụm video "Giả" ra xa trong không gian vector bất kể độ nén.
-
-### 2.4. Giải pháp Hậu xử lý và Đánh giá Đa điểm (Ensemble & Multi-crop)
-*   **Lấy mẫu cắt vùng (Multi-crop Inference):** Trích xuất đồng thời toàn khuôn mặt, vùng mắt (nhỏ), vùng miệng (nhỏ) và tính trung bình trọng số kết quả.
-*   **Bỏ phiếu theo chuỗi thời gian (Temporal Voting):** Chạy mô hình trên 50 khung hình trải đều, loại bỏ 10% kết quả nhiễu cao/thấp nhất (loại bỏ "I-frames" lỗi) và tính trung bình.
+### Phạm vi nghiên cứu
+* Phân loại nhị phân cấp video khuôn mặt: `REAL` (`0`) và `FAKE` (`1`).
+* Trọng tâm là **độ bền vững trước suy giảm chất lượng hình ảnh/video**; **chưa mở rộng sang nhánh âm thanh** (Audio-Visual/Lip-sync).
+* Bộ giả lập suy giảm OSN là **mô phỏng kỹ thuật có kiểm soát** các dạng suy giảm thường gặp khi chia sẻ trực tuyến (H.264/CRF, giảm độ phân giải, giảm FPS, mã hóa nhiều vòng), **không tuyên bố mô phỏng chính xác thuật toán nội bộ** của từng nền tảng mạng xã hội cụ thể.
+* Mọi kết luận cải thiện phải dựa trên kết quả thực nghiệm tái lập được (cùng split theo video nguồn, seed, cấu hình và log).
 
 ---
 
-## 3. Phân tích 6 Trường phái Mô hình Trước đây
+## 2. Tổng quan định hướng nghiên cứu (6 nhóm đã khảo sát)
 
-1.  **Nhóm 1: Mạng Tích chập Không gian (Spatial CNN-based Detectors)**
-    *   *Ưu điểm:* Đơn giản, nhẹ, khai thác tốt lỗi kết cấu cục bộ khi chưa can thiệp hậu kỳ.
-    *   *Nhược điểm:* Học vẹt (Shortcut Learning); suy sụp hoàn toàn qua bộ mã hóa video nén H.264 (CRF>=30).
-2.  **Nhóm 2: Mô hình Miền tần số và Nhiễu phần dư (Frequency-Aware Detectors)**
-    *   *Ưu điểm:* Phát hiện dấu vết "bàn cờ" (checkerboard); cải thiện 4-7% AUC trên video nén.
-    *   *Nhược điểm:* Bị xung đột lưới nén (Grid Alignment Conflict) khi thay đổi kích thước và nén lại; yếu trước bộ lọc làm nét/khử nhiễu của TikTok.
-3.  **Nhóm 3: Mô hình Ranh giới Pha trộn & Giả lập Tự giám sát (Blending-Boundary / SBI)**
-    *   *Ưu điểm:* Tổng quát hóa chéo tập dữ liệu (Cross-dataset) xuất sắc.
-    *   *Nhược điểm:* Điểm mù với Deepfake sinh toàn khung hình (Sora, Kling); suy giảm mạnh khi hạ độ phân giải xuống 360p/480p.
-4.  **Nhóm 4: Mô hình Nhất quán Không gian - Thời gian (Spatio-Temporal & Physiological)**
-    *   *Ưu điểm:* Chống nén mạng xã hội cực tốt (bắt lỗi rung giật, lệch nhịp).
-    *   *Nhược điểm:* Nặng, độ trễ và chi phí (VRAM/FLOPs) cực cao; dễ bị hiện tượng "lười học thời gian" (Spatial Overfitting).
-5.  **Nhóm 5: Mô hình Nền tảng & Vision Transformer (Foundation Models)** (Xu hướng 2024-2026)
-    *   *Ưu điểm:* Khắc phục tầm nhìn cục bộ của CNN; nhận diện tốt cả Deepfake ghép mặt lẫn Diffusion hiện đại.
-    *   *Nhược điểm:* Suy giảm nghiêm trọng trước nhiễu nén khối H.264; cơ chế Patch 16x16 trùng khớp với Macroblock 16x16 của H.264 gây nhiễu Attention.
-6.  **Nhóm 6: Mô hình Học Bất biến Nén (Compression-Robust Models)**
-    *   *Ưu điểm:* Tăng mạnh độ chính xác (8-18% AUC) trên dữ liệu thực tế tải từ MXH mà không tăng kích thước suy luận (Teacher-Student).
-    *   *Nhược điểm:* Đa số mới áp dụng trên CNN ảnh tĩnh (2D), chưa khai thác triệt để ViT kết hợp tính nhất quán Thời gian.
-
-*(Bảng so sánh chi tiết: [Link Gemini](https://share.gemini.google/RdQcV7U7j6oL))*
+1. **Spatial CNN-based Detectors:** Khai thác dấu vết cục bộ từng frame; đơn giản nhưng dễ phụ thuộc nhiễu dataset và bị làm mờ bởi nén/resize.
+2. **Frequency-aware Detectors (DCT/FFT/DWT/SRM):** Nhạy với dấu vết tần số nhưng dễ chồng lấn với nhiễu codec khi nén/resize/lọc lại; **không phải hướng ưu tiên hiện tại**.
+3. **Self-Blended Images (SBI):** Hỗ trợ tổng quát hóa với lỗi ghép mặt nhưng kém hiệu quả với video sinh toàn khung hình và dễ mờ khi nén/giảm độ phân giải; chỉ mang tính tham khảo.
+4. **Spatio-temporal / Physiological:** Bắt bất thường liên khung hình, nhưng 3D-CNN/Video Transformer lớn tốn nhiều VRAM/FLOPs; định hướng dùng mô-đun thời gian gọn nhẹ thay vì mô hình video nặng.
+5. **Foundation Models / ViT:** Tận dụng tri thức tiền huấn luyện quy mô lớn làm spatial backbone (đóng băng trọng số để tiết kiệm tài nguyên), kết hợp thêm mô-đun thời gian.
+6. **Compression-robust / Quality-invariant Learning:** Học biểu diễn ổn định giữa video gốc và video suy giảm; bắt đầu bằng căn chỉnh cosine đơn giản trên cùng mạng dùng chung trọng số (chưa dùng Teacher–Student hai mạng độc lập hay contrastive learning đầy đủ).
 
 ---
 
-## 4. Tóm lược Nhược điểm Liên quan & Đề xuất Phương án Tổng thể
+## 3. Phương pháp và thiết kế thí nghiệm (`E0–E4`)
 
-**Vấn đề:** 
-*   CNN thuần không gian học vẹt nhiễu tần số cao và bị "mù" khi qua nén. 
-*   Mạng 3D-CNN/Video Transformer chống nén tốt nhưng quá nặng, không khả thi cho máy cá nhân và thực tế.
+### Thành phần cốt lõi (ưu tiên triển khai `E0 → E1 → E2`)
+1. **SDAug / OSN Degradation Augmentation:** Tạo bản suy giảm ngẫu nhiên khi huấn luyện gồm nén H.264 (`libx264`, `yuv420p`), thay đổi độ phân giải, giảm FPS thực sự (tái lấy mẫu và mã hóa lại video nguồn) và mã hóa nhiều vòng (multi-hop). Toàn bộ biến thể của cùng một video nguồn phải nằm trong cùng split `train/val/test`.
+2. **Frozen Spatial Backbone:** Dùng `buildborderless/CommunityForensics-DeepfakeDet-ViT` (CLS token 384 chiều, mặc định đóng băng và xử lý theo chunk để tối ưu VRAM).
+3. **Lightweight Temporal Adapter:** Chuỗi đặc trưng `T` frame (dự kiến 8–16 frame) đi qua hai nhánh `Conv1D` (`kernel_size=3, 5`) + `BatchNorm1D` + `GELU` + `BiGRU` 2 tầng + kết nối residual.
 
-**Ý TƯỞNG CHÍNH:** Trong lúc nạp video (Dataloader), tự động ép nén H.264 ngẫu nhiên (CRF 23-45) và hạ độ phân giải mô phỏng đường truyền MXH.
+### Thành phần mở rộng (kiểm chứng khi đủ điều kiện `E3 → E4`)
+4. **Feature Alignment (`E3`):** Căn chỉnh `1 - cosine_similarity` giữa embedding của nhánh video suy giảm và nhánh video tham chiếu được `detach()` trên cùng mô hình dùng chung trọng số.
+5. **Temporal Attention & Logit Fusion (`E4`):** Tổng hợp frame bằng trọng số attention học từ đặc trưng thời gian và kết hợp theo `final_logit = spatial_video_logit + fusion_alpha * temporal_logit`. *(Lưu ý: attention hiện học từ đặc trưng ẩn, chưa sử dụng chỉ số đo chất lượng ảnh độc lập nên chưa gọi là Quality-Guided Attention theo nghĩa có đo blur/blockiness).*
 
-**PHƯƠNG PHÁP TỔNG THỂ (HYBRID APPROACH):**
-Lai ghép giữa giải pháp Kiến trúc mạng (2), Nhóm 4, Tăng cường dữ liệu (1), Nhóm 6 và sử dụng backbone ViT. Mô hình gồm 3 module chính:
+### Bảng cấu hình đối chứng (`Ablation`)
+| Cấu hình | Thành phần | Mục đích |
+| :--- | :--- | :--- |
+| **E0** | Backbone ViT gốc, không augmentation suy giảm | Baseline ảnh |
+| **E1** | E0 + SDAug / OSN augmentation | Đo đóng góp tăng cường dữ liệu |
+| **E2** | E1 + Temporal Adapter (`Conv1D + BiGRU`) | Đo đóng góp thông tin thời gian |
+| **E3** | E2 + Feature Alignment | Đo đóng góp căn chỉnh biểu diễn |
+| **E4** | E3 + Temporal Attention / Fusion được chọn | Đo đóng góp cơ chế tổng hợp nâng cao |
 
-1.  **Mô-đun Không gian (Frozen Spatial Backbone):**
-    Tận dụng mạng *CommunityForensics-ViT (CVPR 2025)* tiền huấn luyện trên 4.803 bộ sinh ảnh giả. Đóng băng (freeze) mạng này làm bộ trích xuất đặc trưng siêu nhạy để giải quyết bài toán tổng quát hóa.
-2.  **Mô-đun Thời gian (Lightweight Temporal Adapter):**
-    Trích xuất chuỗi 8-16 khung hình liên tiếp. Đặc trưng từ ViT được đẩy qua mạng 1D-CNN và BiGRU siêu nhẹ. *Nguyên lý:* Bắt các lỗi rung giật, lệch pha chớp mắt/cử động môi mà nén H.264 không thể che giấu.
-3.  **Mô-đun Chú ý chất lượng (Quality-Guided Fusion):**
-    Thiết kế cơ chế Attention tự động đo lường độ mờ/nhiễu khối của video. Khung hình nào bị nhiễu khối nặng sẽ tự động bị hạ trọng số, dồn quyết định vào chuỗi chuyển động thời gian.
+### Chỉ số đánh giá (báo cáo ở cấp video)
+* **Chỉ số chính:** ROC-AUC và độ suy giảm `ΔAUC = AUC_reference - AUC_degraded`.
+* **Chỉ số bổ sung:** F1-score, Precision, Recall, Balanced Accuracy, Accuracy, EER, thời gian suy luận/video, mức dùng VRAM và số tham số.
+* Đánh giá trên cả **điều kiện đã thấy (seen)** và **điều kiện chưa thấy (unseen severity / unseen combination / unseen codec hoặc domain)**.
 
-### Chạy code: (code này t đang test nên lấy tạm dataset từ code PyTorch)
-**bash**
-* pip install -r requirements.txt
-* streamlit run app_demo.py
-###
+---
+
+## 4. Trạng thái mã nguồn hiện tại (`osn-robust-deepfake-vit/`)
+
+> Mã nguồn hiện đang ở **giai đoạn prototype** và đang được chuẩn hóa theo tài liệu thiết kế. Chi tiết từng hạng mục xem tại [GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md](./Docs/GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md).
+
+| File | Vai trò hiện có | Hạn chế đang cần xử lý |
+| :--- | :--- | :--- |
+| [model.py](./osn-robust-deepfake-vit/model.py) | `OSNRobustDeepfakeViT`, backbone ViT đóng băng, `Conv1D + BiGRU`, attention & `fusion_alpha` | Chưa có flag tách riêng `E0–E4`; `spatial_video_logit` đang dùng `attn_scores` từ adapter |
+| [dataset_osn.py](./osn-robust-deepfake-vit/dataset_osn.py) | `OSNDegradationSimulator` (H.264/CRF, scale, multi-hop) và `DeepfakeVideoDataset` | Mới lấy mẫu đều `np.linspace` rồi nén 24 FPS; chưa giảm FPS thực, chưa có cửa sổ liên tiếp, chưa có split/manifest và face crop đồng bộ |
+| [train.py](./osn-robust-deepfake-vit/train.py) | `QualityInvariantLoss` và hàm `train_pipeline()` (AdamW, AMP, CosineAnnealingLR) | Chưa có CLI/config/`__main__`, chưa cố định seed, còn gộp cứng alignment (E3) |
+| [evaluate_metrics.py](./osn-robust-deepfake-vit/evaluate_metrics.py) | Tính AUC, EER, Accuracy, F1 và khung `run_crf_degradation_benchmark()` | Thiếu Balanced Accuracy, Precision, Recall, `ΔAUC`, benchmark scale/FPS/tổ hợp và xử lý `CRF=0` đúng chuẩn tham chiếu |
+| [app_demo.py](./osn-robust-deepfake-vit/app_demo.py) | Giao diện Streamlit thử nghiệm tải video, giả lập suy giảm và trực quan hóa | Cần đồng bộ tiền xử lý face crop với dataset và tách rõ nhãn preset mô phỏng |
+| [requirements.txt](./osn-robust-deepfake-vit/requirements.txt) | Danh sách thư viện Python cho prototype và demo | — |
+
+---
+
+## 5. Cấu trúc thư mục và Chạy thử prototype
+
+```text
+NCKH_26-27/
+├── Docs/
+│   ├── AI_PROJECT_CONTEXT_DEEPFAKE_OSN.md      # Ngữ cảnh kỹ thuật & quy tắc triển khai
+│   └── GIAI_DOAN_TRIEN_KHAI_VA_TRANG_THAI.md   # Theo dõi tiến độ & sai lệch code/đề cương
+├── osn-robust-deepfake-vit/
+│   ├── model.py
+│   ├── dataset_osn.py
+│   ├── train.py
+│   ├── evaluate_metrics.py
+│   ├── app_demo.py
+│   └── requirements.txt
+└── README.md
+```
+
+### Cài đặt môi trường
+```bash
+pip install -r osn-robust-deepfake-vit/requirements.txt
+```
+
+### Kiểm thử nhanh kiến trúc & mở giao diện demo
+```bash
+# Kiểm thử forward pass giả lập (2 video x 8 frame)
+python osn-robust-deepfake-vit/model.py
+
+# Khởi chạy giao diện demo Streamlit
+streamlit run osn-robust-deepfake-vit/app_demo.py
+```
+
+> **Lưu ý quan trọng:**
+> * Dataset gốc, video và checkpoint lớn không được đưa vào repository Git.
+> * Trong `app_demo.py`, nếu chưa nạp file checkpoint đã huấn luyện, mô-đun Temporal Adapter đang chạy bằng trọng số khởi tạo ngẫu nhiên; **không sử dụng kết quả từ trạng thái chưa huấn luyện làm số liệu khoa học**.
+> * Các preset thông số trong `app_demo.py` chỉ là cấu hình mô phỏng tham khảo, không đại diện cho thông số chính thức của các nền tảng mạng xã hội.
